@@ -58,61 +58,6 @@
 <p>Here’s how I think each packet is structured:</p>
 <h3 id="frame-breakdown">frame breakdown</h3>
 <div class="md-table-wrap">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <table><thead><tr><th><strong>Byte Range</strong></th><th><strong>Field</strong></th><th><strong>Description</strong></th></tr></thead><tbody><tr><td><code>0–1</code></td><td><code>24 3C</code></td><td><strong>Header / magic value</strong> (always fixed)</td></tr><tr><td><code>2–3</code></td><td><code>08 00</code></td><td><strong>Payload length</strong> (always <code>8</code>, little-endian)</td></tr><tr><td><code>4–5</code></td><td><code>18 12</code></td><td><strong>Command group</strong> — always this for motion control</td></tr><tr><td><code>6</code></td><td>Sequence number</td><td>Increments with every packet (wraps at 255)</td></tr><tr><td><code>7</code></td><td>Sub-command type</td><td>Always <code>01</code> = “joystick axis update”</td></tr><tr><td><code>8</code></td><td>Axis ID</td><td><code>01</code> = <strong>Tilt</strong>, <code>02</code> = <strong>Roll</strong> (centred), <code>03</code> = <strong>Pan</strong></td></tr><tr><td><code>9</code></td><td>Frame type</td><td>Always <code>10</code> = interpreted as absolute target position/speed</td></tr><tr><td><code>10–11</code></td><td>Axis value (LE)</td><td>2-byte <strong>axis deflection value</strong> (see below)</td></tr><tr><td><code>12–13</code></td><td>CRC-16 (XModem)</td><td>Calculated over <strong>bytes 4–11</strong>, little-endian</td></tr></tbody></table>
 </div>
 <h2 id="finding-the-checksum-algorithm">finding the checksum algorithm</h2>

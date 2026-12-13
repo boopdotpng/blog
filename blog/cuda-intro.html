@@ -62,51 +62,6 @@
 <h3 id="streaming-multiprocessors">Streaming Multiprocessors</h3>
 <p>There are a lot of individual components that make up an SM:</p>
 <div class="md-table-wrap">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <table><thead><tr><th>Element</th><th>Notes</th><th>Count / Size Per SM</th></tr></thead><tbody><tr><td>CUDA cores</td><td>Scalar ALUs that can execute one FP32 or INT32 instruction per clock cycle, per core.</td><td>128</td></tr><tr><td>Tensor cores</td><td>Accelerates small matrix multiply-accumulate ops using mixed precision (FP16, BF16, TF32).</td><td>4</td></tr><tr><td>Special Function Units</td><td>Handles transcendental and high-latency functions: sin, cos, exp, sqrt, etc.</td><td>4</td></tr><tr><td>Warp schedulers</td><td>Manages instruction dispatch for one warp (32 threads) per cycle, directing execution to available CUDA cores.</td><td>4</td></tr><tr><td>Load/Store units</td><td>Interface for memory ops (load, store). Routes data to/from memory hierarchy.</td><td>8</td></tr><tr><td>Register file</td><td>Fast, per-thread memory used for all intermediate values. Like CPU registers, but all 32-bit.</td><td>256 KB</td></tr><tr><td>Shared memory/L1 cache</td><td>Low-latency, per-SM memory. Shared memory is stored in L1 cache and is managed by the programmer.</td><td>128 KB</td></tr></tbody></table>
 </div>
 <p>Most if not all of the compute on a GPU is done by CUDA cores. Some mixed precision datatypes (fp16, bf16, tf32, etc) are offloaded to other units within the SM (tensor cores for example), along with all exp, sin, cos-adjacent computations (on SFUs).</p>
@@ -121,66 +76,11 @@
 Occupancy refers to how many warps can be actively scheduled on an SM at a time. It depends on resource usage per block: registers, shared memory, and thread count. Higher occupancy can help hide memory latency, but it’s not always correlated with performance.</p>
 <p>This is how each part of the execution model maps to CUDA terms. Each parameter in the table is of type <code>dims3(x,y,z)</code>.</p>
 <div class="md-table-wrap">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <table><thead><tr><th>Parameter</th><th>Notes</th></tr></thead><tbody><tr><td>blockIdx</td><td>Which block is this thread in?</td></tr><tr><td>blockDim</td><td>How many threads are in each block?</td></tr><tr><td>threadIdx</td><td>Where in the block is this thread?</td></tr><tr><td>gridDim</td><td>How many total blocks are there?</td></tr></tbody></table>
 </div>
 <svg viewBox="0 0 700 520" xmlns="http://www.w3.org/2000/svg" style="font-family: monospace; font-size: 14px; width: 100%"><rect x="20" y="20" width="660" height="470" fill="#f5f3ef" stroke="#999" stroke-width="1.5"></rect><text x="30" y="40" fill="#37352f">grid (1d) gridDim = 3</text><rect x="60" y="60" width="600" height="120" fill="#d8d4f0" stroke="#999"></rect><text x="70" y="80" fill="#37352f">Block 0 (x=0) blockDim = 3</text><rect x="100" y="100" width="160" height="60" fill="#c8e6c8" stroke="#999"></rect><text x="110" y="130" fill="#37352f">T0</text><rect x="280" y="100" width="160" height="60" fill="#c8e6c8" stroke="#999"></rect><text x="290" y="130" fill="#37352f">T1</text><rect x="460" y="100" width="160" height="60" fill="#c8e6c8" stroke="#999"></rect><text x="470" y="130" fill="#37352f">T2(threadIdx = 2)</text><rect x="60" y="200" width="600" height="120" fill="#d8d4f0" stroke="#999"></rect><text x="70" y="220" fill="#37352f">Block 1 (x=1) blockIdx = 1 for all threads</text><rect x="100" y="240" width="160" height="60" fill="#c8e6c8" stroke="#999"></rect><text x="110" y="270" fill="#37352f">T0 (gid = 3)</text><rect x="280" y="240" width="160" height="60" fill="#c8e6c8" stroke="#999"></rect><text x="290" y="270" fill="#37352f">T1(threadIdx = 1)</text><rect x="460" y="240" width="160" height="60" fill="#c8e6c8" stroke="#999"></rect><text x="470" y="270" fill="#37352f">T2</text><rect x="60" y="340" width="600" height="120" fill="#d8d4f0" stroke="#999"></rect><text x="70" y="360" fill="#37352f">Block 2</text><rect x="100" y="380" width="160" height="60" fill="#c8e6c8" stroke="#999"></rect><text x="110" y="410" fill="#37352f">T0 (gid = 6)</text><rect x="280" y="380" width="160" height="60" fill="#c8e6c8" stroke="#999"></rect><text x="290" y="410" fill="#37352f">T1</text><rect x="460" y="380" width="160" height="60" fill="#c8e6c8" stroke="#999"></rect><text x="470" y="410" fill="#37352f">T2</text></svg>
 <h3 id="memory-hierarchy">Memory hierarchy</h3>
 <div class="md-table-wrap">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <table><thead><tr><th>Memory type</th><th>Latency (cycles)</th><th>Bandwidth</th></tr></thead><tbody><tr><td>Global (GDDR or HBM)</td><td>400-800</td><td>0.8-1 TB/s</td></tr><tr><td>L2 cache</td><td>100-200</td><td>1-2 TB/s</td></tr><tr><td>L1 cache/shared</td><td>20-40</td><td>1-2 TB/s</td></tr><tr><td>Register file</td><td>1-4</td><td>&gt;10 TB/s</td></tr></tbody></table>
 </div>
 <p>Accessing memory, especially global memory, is often orders of magnitude more expensive than compute. It’s often the major bottleneck for performance. In the matrix multiplication examples later, you’ll see that the actual compute doesn’t change at all. We only make the memory access faster each kernel.</p>
@@ -345,56 +245,6 @@ If multiple threads access the same address in the same bank, there is no confli
 <p>This kernel hovers around ~0.6 TFLOPS (1.7% of theoretical).</p>
 <p><code>ncu</code> is the one of the best ways to understand what the bottleneck is for a particular kernel. You can see SM throughput, number of cycles, DRAM bandwidth, and a lot of other important statistics. To verify that this kernel is memory bottlenecked, we can read the <code>ncu</code> report:</p>
 <div class="md-table-wrap">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <table><thead><tr><th>Metric</th><th>Value</th><th>Unit</th></tr></thead><tbody><tr><td>Compute (SM) Throughput</td><td>21.79</td><td>%</td></tr><tr><td>Memory Throughput</td><td>98.06</td><td>%</td></tr><tr><td>DRAM Throughput</td><td>7.52</td><td>%</td></tr><tr><td>Elapsed Cycles</td><td>5.63281e+08</td><td>cycles</td></tr><tr><td>Average SM Active Cycles</td><td>5.62532e+08</td><td>cycles</td></tr><tr><td>Average L1 Active Cycles</td><td>5.62532e+08</td><td>cycles</td></tr><tr><td>Average L2 Active Cycles</td><td>5.04343e+08</td><td>cycles</td></tr><tr><td>Average DRAM Active Cycles</td><td>2.54577e+08</td><td>cycles</td></tr></tbody></table>
 </div>
 <p>The key takeaways here are:</p>
@@ -412,109 +262,12 @@ If multiple threads access the same address in the same bank, there is no confli
 <p>Here, the key difference is the index of <code>b</code> only increases by 1 each warp, which means that adjacent threads in a warp access adjacent memory. This is why the original kernel is faster.</p>
 <p>The reason <code>B</code> is the performance bottleneck instead of A is that threads are assigned to warps in row-major order, meaning that 32 values of <code>threadIdx.x</code> increase before incrementing <code>threadIdx.y</code>. So, <code>col</code> changes per thread in each warp, but <code>row</code> varies much less.  With our current <code>16x16</code> block size:</p>
 <div class="md-table-wrap">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <table><thead><tr><th>Warp</th><th>ThreadIdx.y</th><th>ThreadIdx.x Range</th></tr></thead><tbody><tr><td>0</td><td>0</td><td>0–15</td></tr><tr><td></td><td>1</td><td>0–15</td></tr><tr><td>1</td><td>2</td><td>0–15</td></tr><tr><td></td><td>3</td><td>0–15</td></tr><tr><td>2</td><td>4</td><td>0–15</td></tr><tr><td></td><td>5</td><td>0–15</td></tr><tr><td>3</td><td>6</td><td>0–15</td></tr><tr><td></td><td>7</td><td>0–15</td></tr></tbody></table>
 </div>
 <p>All threads in a warp access the same or adjacent <code>row</code> values. Looping over <code>i</code> accesses contiguous memory, and there stride is 1 across threads. <code>col</code>(dependent on <code>threadIdx.x</code>) is different for every thread in the warp.</p>
 <h4 id="ncu-comparison-table">NCU comparison table</h4>
 <p>Here is a table comparing profiling results from the two kernels.</p>
 <div class="md-table-wrap">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <table><thead><tr><th>Metric</th><th>matmul</th><th>matmul_uncoalesced</th><th>Unit</th></tr></thead><tbody><tr><td>SM Throughput</td><td>92.33</td><td>21.79</td><td>%</td></tr><tr><td>DRAM Throughput</td><td>33.58</td><td>7.52</td><td>%</td></tr><tr><td>L2 Cache Throughput</td><td>28.38</td><td>9.01</td><td>%</td></tr><tr><td>Duration</td><td>57.95</td><td>245.92</td><td>ms</td></tr><tr><td>Total DRAM Cycles</td><td>6.39e+09</td><td>2.71e+10</td><td>cycle</td></tr><tr><td>Total L2 Cycles</td><td>2.86e+09</td><td>1.21e+10</td><td>cycle</td></tr></tbody></table>
 </div>
 <p>The key differences to note:</p>
@@ -619,36 +372,6 @@ l0,-1344c-2,-159.3,-10,-310.7,-24,-454c-53.3,-528,-210,-949.7,
 <p>Every block in this kernel calculates a <code>2x2</code> tile of C. Assume we’re simulating the block that calculates the tile containing <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>20</mn></msub><mo separator="true">,</mo><msub><mi>C</mi><mn>21</mn></msub><mo separator="true">,</mo><msub><mi>C</mi><mn>30</mn></msub><mo separator="true">,</mo><msub><mi>C</mi><mn>31</mn></msub></mrow><annotation encoding="application/x-tex">C_{20},C_{21},C_{30},C_{31}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em"><span class="pstrut" style="height:2.7em"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">20</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em"><span class="pstrut" style="height:2.7em"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">21</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em"><span class="pstrut" style="height:2.7em"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">30</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em"><span class="pstrut" style="height:2.7em"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">31</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em"><span></span></span></span></span></span></span></span></span></span> (<code>blockIdx = (0,1)</code>).</p>
 <p>To determine which tiles from A and B we need to calculate the bottom left tile of <code>C</code>, consider which rows and columns of A and B you would need to calculate each element individually:</p>
 <div class="md-table-wrap">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <table><thead><tr><th>Element in C</th><th>Row from A</th><th>Column from B</th></tr></thead><tbody><tr><td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>20</mn></msub></mrow><annotation encoding="application/x-tex">C_{20}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em"><span class="pstrut" style="height:2.7em"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">20</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em"><span></span></span></span></span></span></span></span></span></span></td><td>2</td><td>0</td></tr><tr><td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>21</mn></msub></mrow><annotation encoding="application/x-tex">C_{21}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em"><span class="pstrut" style="height:2.7em"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">21</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em"><span></span></span></span></span></span></span></span></span></span></td><td>2</td><td>1</td></tr><tr><td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>30</mn></msub></mrow><annotation encoding="application/x-tex">C_{30}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em"><span class="pstrut" style="height:2.7em"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">30</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em"><span></span></span></span></span></span></span></span></span></span></td><td>3</td><td>0</td></tr><tr><td><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>31</mn></msub></mrow><annotation encoding="application/x-tex">C_{31}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em"><span class="pstrut" style="height:2.7em"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">31</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em"><span></span></span></span></span></span></span></span></span></span></td><td>3</td><td>1</td></tr></tbody></table>
 </div>
 <p>So you would need rows 2,3 from A and columns 0,1 from B. If we think about these like 2x2 tiles, you realize that we need the bottom half of A and the left half of B.</p>
@@ -717,65 +440,6 @@ B_{30} &amp; B_{31} \\
 <h4 id="3232-tile-size-and-sm-occupancy">32×32 tile size and SM occupancy</h4>
 <p>Increasing the tile size (from 16 to 32) reduces global memory reads because there are fewer tiles and more data can be reused, but it comes at a cost. Each block now uses 4× more shared memory and launches 1024 threads (vs 256), which increases register pressure and limits how many blocks can fit on an SM. Performance drops to ~3.4 TFLOPS (vs. ~3.9 TFLOPS for <code>TILE=16</code>).</p>
 <div class="md-table-wrap">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <table><thead><tr><th>Metric</th><th>TILE=16</th><th>TILE=32</th><th>Unit</th></tr></thead><tbody><tr><td>Achieved Occupancy</td><td>99.71</td><td>66.72</td><td>%</td></tr><tr><td>Block Limit Shared Mem</td><td>21</td><td>1</td><td>block</td></tr><tr><td>Block Limit Registers</td><td>6</td><td>1</td><td>block</td></tr><tr><td>Static Shared Mem Per Block</td><td>2.05</td><td>8.19</td><td>KB</td></tr><tr><td>Shared Mem Config Size</td><td>65.54</td><td>16.38</td><td>KB</td></tr><tr><td>Compute Throughput</td><td>96.17</td><td>74.75</td><td>%</td></tr><tr><td>L2 Cache Throughput</td><td>26.65</td><td>11.81</td><td>%</td></tr><tr><td>DRAM Throughput</td><td>47.63</td><td>19.01</td><td>%</td></tr></tbody></table>
 </div>
 <p>With <code>TILE=32</code>, occupancy tanks, only one block fits per SM, and compute throughput drops by ~20%. DRAM and L2 usage fall as expected, because shared memory reuse is higher.</p>

@@ -174,66 +174,6 @@ A bunch of hand-written optimizations are applied to each AST. See the pattern-m
 <p>It runs many variants of every AST in your graph to find the one that runs fastest on your hardware. Think of it as auto-tuning at the kernel optimization level. <label for="sn-1" class="sidenote-number"></label><input type="checkbox" id="sn-1" class="sidenote-toggle"/><span class="sidenote">Results are cached to disk, so subsequent runs with the same model skip the search entirely. This is why first runs with BEAM=1 are slow but warm runs are fast.</span></p>
 <p>The parameters BEAM adjusts are:</p>
 <div class="md-table-wrap">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <table><thead><tr><th>opt</th><th>arguments</th><th>description</th></tr></thead><tbody><tr><td>UNROLL</td><td>axis, amt</td><td>loop unrolling, i.e. <code>#pragma unroll</code></td></tr><tr><td>UPCAST</td><td>axis, amt</td><td>like <code>float4</code> loads, later touched by devectorize</td></tr><tr><td>LOCAL</td><td>axis, amt</td><td>split work between threads in a workgroup</td></tr><tr><td>GROUP</td><td>axis, amt</td><td>parallelize reduce operations, inner axis inside outer loop</td></tr><tr><td>GROUPTOP</td><td>axis, amt</td><td>same as above, inner axis is above outer loop</td></tr><tr><td>THREAD</td><td>axis, amt</td><td>which globalizable axis becomes the thread index? <code>local</code> is workgroup size (block)</td></tr><tr><td>TC</td><td>axis, (tc_select, tc_opt, use)</td><td>tensor core/wmma ops when device supports</td></tr><tr><td>SWAP</td><td>axis0, axis1</td><td>two <code>RANGE</code> nodes exchange axis IDs, only on global axes</td></tr><tr><td>PADTO</td><td>axis, amt</td><td>pads loop axes (for tile sizes that require dimensions to be multiples), adds guard</td></tr><tr><td>NOLOCALS</td><td>NOLOCALS=1 (optional env var)</td><td>disables local/shared memory axes</td></tr></tbody></table>
 </div>
 <p>(from <code>actions</code> in <code>tinygrad/codegen/opt/search.py</code>)</p>
@@ -254,56 +194,6 @@ A bunch of hand-written optimizations are applied to each AST. See the pattern-m
 <h2 id="undocumented-environment-variables">undocumented environment variables</h2>
 <p>There are a lot of random environment variables scattered around the tinygrad codebase, and most of these aren’t documented at all. These are incredibly useful for debugging, profiling, and understanding what’s going on. Here’s a list of all the ones I’ve found so far:</p>
 <div class="md-table-wrap">
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <table><thead><tr><th>variable</th><th>range</th><th>description</th></tr></thead><tbody><tr><td>IGNORE_BEAM_CACHE</td><td>0 or nonzero</td><td>always regenerate BEAM kernels</td></tr><tr><td>CACHELEVEL</td><td>0 or nonzero</td><td>0 disables disk cache</td></tr><tr><td>TRACK_MATCH_STATS</td><td>0-3</td><td>1: basic tracking, 2: detailed trace data, 3: per-match timing</td></tr><tr><td>CUDA_PTX</td><td>0 or nonzero</td><td>PTX codegen for Nvidia GPUs, use with <code>NV=1</code></td></tr><tr><td>NOOPT</td><td>0 or nonzero</td><td>disables optimizations on the AST</td></tr><tr><td>DEVECTORIZE</td><td>0 or nonzero</td><td>controls whether devectorization happens</td></tr><tr><td>HCQ_VISIBLE_DEVICES</td><td>device #</td><td>on amd, choose which device is used by tinygrad. just try each one</td></tr><tr><td>AMD_LLVM</td><td>0 or nonzero</td><td>on amd, use the LLVM-IR -&gt; machine code path instead of comgr</td></tr></tbody></table>
 </div>
 <p>You can set some of these using the <code>with helpers.Context(VAR=n):</code> pattern, which is useful for only enabling certain features for part of a program, but it’s not guaranteed to work with all settings. Either set them using <code>os.environ[&quot;VAR&quot;] = &quot;value&quot;</code> at the start of the file or pass them when you run the program:</p>
