@@ -164,6 +164,8 @@ function card(opts: { tag: string; tagColor: string; title: string; date?: strin
               flexDirection: 'column',
               justifyContent: 'center',
               padding: '64px 80px',
+              // satori >=0.50 defaults to content-box; keep padding inside the box.
+              boxSizing: 'border-box',
               width: 760,
               height: '100%',
             },
